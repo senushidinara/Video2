@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroAge - Cognitive Enhancement</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body, html {
+            height: 100%;
+            width: 100%;
+            background: #000;
+            overflow: hidden;
+            color: white;
+        }
+
+        #experience-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            perspective: 1000px;
+            background: radial-gradient(ellipse at center, #0a1f3d 0%, #000 70%);
+            overflow: hidden;
+        }
+
+        /* Floating Neurons */
+        .neuron {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00ccff;
+            box-shadow: 0 0 10px #00ccff;
+            opacity: 0.3;
+            z-index: 1;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: absolute;
+            bottom: 40px;
+            left: 10%;
+            width: 80%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            z-index: 20;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00ccff, #00ffaa);
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px #00ccff;
+        }
+
+        /* Scene Styling */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1.8s ease-in-out, visibility 1.8s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+        }
+        
+        .scene.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 11;
+        }
+        
+        .scene.exiting {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 1.5s ease;
+        }
+
+        .scene-content {
+            position: relative;
+            z-index: 3;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .scene-text {
+            font-size: 2.2rem;
+            font-weight: 300;
+            line-height: 1.4;
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: translateY(30px);
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+        
+        .scene-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 1.2s ease, transform 1.2s ease;
+        }
+        
+        .scene-text strong {
+            font-weight: 700;
+            color: #00ccff;
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+        }
+
+        /* --- MODIFICATION START --- */
+        /* Scene 1: The Struggle with Video Background */
+        #scene1 .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9) 0%, rgba(10, 20, 40, 0.7) 100%);
+            z-index: 2;
+        }
+
+        #bg-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: 1;
+            object-fit: cover;
+        }
+
+        #scene1 .scene-content {
+            max-width: 800px;
+        }
+        /* --- MODIFICATION END --- */
+
+
+        /* Scene 2: Interactive Task */
+        #task-container {
+            z-index: 4;
+            padding: 30px;
+            background: rgba(0, 20, 40, 0.85);
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 204, 255, 0.3);
+            border: 1px solid #00ccff88;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 700px;
+            transform: translateY(30px);
+            opacity: 0;
+            transition: all 1s ease;
+        }
+        
+        #scene2.active #task-container {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        #task-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            margin-top: 25px;
+        }
+        
+        .task-node {
+            width: 70px;
+            height: 70px;
+            background: rgba(10, 31, 61, 0.7);
+            border: 2px solid #00ccff;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s ease;
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .task-node:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 204, 255, 0.1);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .task-node.highlight {
+            background: rgba(0, 204, 255, 0.3);
+            box-shadow: 0 0 15px #00ccff;
+            color: white;
+        }
+        
+        .task-node.highlight:before {
+            opacity: 1;
+        }
+        
+        .task-node.correct {
+            background: #00ffaa;
+            transform: scale(1.08);
+            box-shadow: 0 0 20px #00ffaa;
+            color: #002b1b;
+        }
+        
+        .task-node.correct:after {
+            content: '✓';
+            position: absolute;
+            font-size: 1.8rem;
+            color: #002b1b;
+        }
+
+        /* Scene 3: Neural Visualization */
+        #vfx-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+
+        /* Scene 4: Empowerment */
+        #scene4 .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(10, 20, 40, 0.6) 100%);
+            z-index: 2;
+        }
+        
+        #scene4 .scene-text {
+            font-size: 2.4rem;
+        }
+
+        /* Scene 5: Final Branding */
+        #scene5 .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a1f3d, #112f53, #0a1f3d);
+            z-index: 2;
+            animation: colorShift 12s infinite alternate;
+        }
+        
+        #scene5 h1 {
+            font-size: 5.5rem;
+            margin: 0 0 15px;
+            font-weight: 700;
+            color: #00ccff;
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+            opacity: 0;
+            transform: scale(0.8);
+            letter-spacing: 3px;
+        }
+        
+        .neuro-logo {
+            width: 160px;
+            height: 160px;
+            background: linear-gradient(135deg, #00ccff, #a96cff);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 204, 255, 0.6);
+        }
+        
+        .neuro-logo:before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.7) 100%),
+                        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M30,100 Q65,40 100,100 T170,100" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.2"/><path d="M40,90 Q75,30 110,90 T180,90" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.2"/><path d="M50,110 Q85,50 120,110 T190,110" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.2"/></svg>');
+        }
+        
+        .neuro-logo span {
+            font-size: 4rem;
+            font-weight: 700;
+            color: white;
+            z-index: 2;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animations */
+        @keyframes colorShift {
+            0% { background: linear-gradient(135deg, #0a1f3d, #112f53, #0a1f3d); }
+            50% { background: linear-gradient(135deg, #112f53, #0a1f3d, #112f53); }
+            100% { background: linear-gradient(135deg, #0a1f3d, #112f53, #0a1f3d); }
+        }
+        
+        @keyframes neuronPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* Start Screen */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            background: radial-gradient(ellipse at center, #112f53 0%, #0a1f3d 100%);
+        }
+        
+        .logo-container {
+            text-align: center;
+            margin-bottom: 40px;
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        .logo-title {
+            font-size: 5rem;
+            font-weight: 700;
+            color: #00ccff;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+            letter-spacing: 2px;
+        }
+        
+        .logo-subtitle {
+            font-size: 1.5rem;
+            color: #88d1ff;
+            max-width: 600px;
+        }
+        
+        #start-button {
+            background: linear-gradient(135deg, #00ccff, #a96cff);
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            padding: 18px 45px;
+            cursor: pointer;
+            box-shadow: 0 5px 25px rgba(0, 204, 255, 0.6);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        #start-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 35px rgba(0, 204, 255, 0.8);
+        }
+        
+        #start-button:before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: 0.5s;
+        }
+        
+        #start-button:hover:before {
+            left: 100%;
+        }
+
+        /* Sound Controls */
+        .sound-control {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 40;
+            background: rgba(0, 20, 40, 0.7);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid #00ccff;
+            box-shadow: 0 0 10px rgba(0, 204, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .sound-control:hover {
+            transform: scale(1.1);
+            background: rgba(0, 40, 80, 0.9);
+        }
+        
+        .sound-control i {
+            font-size: 1.5rem;
+            color: #00ccff;
+        }
+        
+        /* 3D Canvas */
+        #scene5-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="experience-container">
+        <!-- Sound Control -->
+        <div class="sound-control" id="sound-control">
+            <i class="fas fa-volume-up"></i>
+        </div>
+        
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <div class="logo-container">
+                <h1 class="logo-title">NeuroAge</h1>
+                <p class="logo-subtitle">Unlock your cognitive potential through neuroscience-based training</p>
+            </div>
+            <button id="start-button">Begin Experience</button>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        
+        <!-- Scene 1: The Struggle -->
+        <div id="scene1" class="scene">
+            <!-- --- MODIFICATION START --- -->
+            <video id="bg-video" autoplay muted loop playsinline>
+                <source src="https://assets.mixkit.co/videos/preview/mixkit-glowing-blue-and-purple-nerve-ending-in-the-brain-42037-large.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            <!-- --- MODIFICATION END --- -->
+            <div class="overlay"></div>
+            <div class="scene-content">
+                <p id="scene1-text" class="scene-text">In a world of constant information overload, our minds are pushed to their limits. We face moments of <strong>overwhelm, mental fog, and frustration</strong> daily.</p>
+            </div>
+        </div>
+        
+        <!-- Scene 2: Interactive Task -->
+        <div id="scene2" class="scene">
+            <div class="overlay"></div>
+            <div class="scene-content">
+                <div id="task-container">
+                    <p id="task-text" class="scene-text" style="position:relative; transform:none; opacity:0;"></p>
+                    <div id="task-grid"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Scene 3: Neural Visualization -->
+        <div id="scene3" class="scene">
+            <canvas id="vfx-canvas"></canvas>
+            <div class="scene-content">
+                <p class="scene-text">With each session, you're not just playing games. You are forging <strong>stronger, faster neural pathways</strong> and enhancing cognitive flexibility.</p>
+            </div>
+        </div>
+        
+        <!-- Scene 4: Empowerment -->
+        <div id="scene4" class="scene">
+            <div class="overlay"></div>
+            <div class="scene-content">
+                <p class="scene-text">This is more than just improvement. It is a transformation. From doubt to <strong>clarity, confidence, and cognitive control</strong>.</p>
+            </div>
+        </div>
+        
+        <!-- Scene 5: Final Branding -->
+        <div id="scene5" class="scene">
+            <canvas id="scene5-canvas"></canvas>
+            <div class="overlay"></div>
+            <div class="scene-content">
+                <div class="neuro-logo">
+                    <span>N</span>
+                </div>
+                <h1>NeuroAge</h1>
+                <p class="scene-text" style="color:#88d1ff; max-width:500px;">Your cognitive potential, unlocked through neuroscience.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Particle class for neural visualization
+        class Particle {
+            constructor(x, y, context) {
+                this.x = x;
+                this.y = y;
+                this.context = context;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2;
+                this.color = `hsl(${180 + Math.random() * 60}, 100%, 70%)`;
+                this.life = Math.random() * 0.5 + 0.5;
+                this.connections = [];
+            }
+            
+            update() {
+                // Organic movement with slight acceleration
+                this.speedX += (Math.random() - 0.5) * 0.1;
+                this.speedY += (Math.random() - 0.5) * 0.1;
+                
+                // Limit speed
+                const speed = Math.sqrt(this.speedX * this.speedX + this.speedY * this.speedY);
+                if (speed > 3) {
+                    this.speedX = (this.speedX / speed) * 3;
+                    this.speedY = (this.speedY / speed) * 3;
+                }
+                
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Boundary checks with bounce
+                if (this.x < 0 || this.x > this.context.canvas.width) {
+                    this.speedX *= -0.8;
+                    this.x = this.x < 0 ? 0 : this.context.canvas.width;
+                }
+                if (this.y < 0 || this.y > this.context.canvas.height) {
+                    this.speedY *= -0.8;
+                    this.y = this.y < 0 ? 0 : this.context.canvas.height;
+                }
+                
+                // Fade effect
+                if (this.size > 0.1) this.size -= 0.004;
+                this.life -= 0.002;
+            }
+            
+            draw() {
+                this.context.fillStyle = this.color;
+                this.context.globalAlpha = this.life;
+                this.context.beginPath();
+                this.context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                this.context.fill();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Elements
+            const startScreen = document.getElementById('start-screen');
+            const startButton = document.getElementById('start-button');
+            const logoContainer = document.querySelector('.logo-container');
+            const scenes = document.querySelectorAll('.scene');
+            const taskGrid = document.getElementById('task-grid');
+            const taskText = document.getElementById('task-text');
+            const vfxCanvas = document.getElementById('vfx-canvas');
+            const vfxCtx = vfxCanvas.getContext('2d');
+            const scene5Canvas = document.getElementById('scene5-canvas');
+            const progressBar = document.getElementById('progress-bar');
+            const soundControl = document.getElementById('sound-control');
+            let isSoundEnabled = true;
+            
+            // Scene configuration
+            const SCENE_DURATIONS = {
+                scene1: 7000,
+                scene2: 9000,
+                scene3: 12000,
+                scene4: 8000,
+                scene5: 10000 
+            };
+            
+            const TOTAL_DURATION = 
+                SCENE_DURATIONS.scene1 + 
+                SCENE_DURATIONS.scene2 + 
+                SCENE_DURATIONS.scene3 + 
+                SCENE_DURATIONS.scene4 + 
+                SCENE_DURATIONS.scene5;
+            
+            const COGNITIVE_TASK_PATTERN = [3, 10, 23, 17, 7, 29];
+            const NUM_NODES = 36; // 6x6 grid
+            
+            // Scene state
+            let vfxAnimationId;
+            let scene5AnimationId;
+            let vfxParticles = [];
+            let virtualCursor = { x: 0, y: 0, angle: 0 };
+            let currentSceneIndex = 0;
+            let experienceActive = false;
+            let startTime = 0;
+            
+            // Initialize the experience
+            function init() {
+                createTaskGrid();
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+                createNeurons();
+                
+                // Animate start screen elements
+                gsap.to(logoContainer, {
+                    duration: 1.5,
+                    opacity: 1,
+                    y: 0,
+                    delay: 0.5,
+                    ease: "power3.out"
+                });
+                
+                gsap.to(startButton, {
+                    duration: 1.2,
+                    opacity: 1,
+                    y: 0,
+                    delay: 1.2,
+                    ease: "back.out(1.7)"
+                });
+            }
+            
+            // Create task grid
+            function createTaskGrid() {
+                taskGrid.innerHTML = '';
+                for (let i = 0; i < NUM_NODES; i++) {
+                    const node = document.createElement('div');
+                    node.classList.add('task-node');
+                    node.textContent = Math.floor(Math.random() * 40) + 10;
+                    taskGrid.appendChild(node);
+                }
+            }
+            
+            // Create floating neurons
+            function createNeurons() {
+                const container = document.getElementById('experience-container');
+                for (let i = 0; i < 30; i++) {
+                    const neuron = document.createElement('div');
+                    neuron.classList.add('neuron');
+                    neuron.style.left = `${Math.random() * 100}%`;
+                    neuron.style.top = `${Math.random() * 100}%`;
+                    neuron.style.width = `${Math.random() * 10 + 5}px`;
+                    neuron.style.height = neuron.style.width;
+                    neuron.style.animation = `neuronPulse ${Math.random() * 3 + 2}s infinite`;
+                    neuron.style.opacity = Math.random() * 0.5 + 0.1;
+                    container.appendChild(neuron);
+                }
+            }
+            
+            // Resize canvas
+            function resizeCanvas() {
+                vfxCanvas.width = window.innerWidth;
+                vfxCanvas.height = window.innerHeight;
+                scene5Canvas.width = window.innerWidth;
+                scene5Canvas.height = window.innerHeight;
+            }
+            
+            // Start the experience
+            function startExperience() {
+                if (experienceActive) return;
+                experienceActive = true;
+                
+                // Hide start screen
+                gsap.to(startScreen, {
+                    opacity: 0,
+                    duration: 1,
+                    onComplete: () => {
+                        startScreen.style.display = 'none';
+                        runExperience();
+                    }
+                });
+            }
+            
+            // Main experience controller
+            async function runExperience() {
+                startTime = Date.now();
+                
+                // Update progress bar
+                const updateProgress = () => {
+                    if (!experienceActive) return;
+                    
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(100, (elapsed / TOTAL_DURATION) * 100);
+                    progressBar.style.width = `${progress}%`;
+                    
+                    if (progress < 100) {
+                        requestAnimationFrame(updateProgress);
+                    }
+                };
+                updateProgress();
+                
+                await playScene(1);
+                await playScene(2, runAutomatedTask);
+                await playScene(3, runNeuralVisualization);
+                await playScene(4);
+                await playScene(5, runFinalScene);
+            }
+            
+            // Play a scene
+            async function playScene(sceneIndex, onStartCallback) {
+                return new Promise(resolve => {
+                    // Hide previous scene
+                    if (currentSceneIndex > 0) {
+                        const prevScene = document.getElementById(`scene${currentSceneIndex}`);
+                        prevScene.classList.add('exiting');
+                        prevScene.classList.remove('active');
+                        
+                        setTimeout(() => {
+                            prevScene.style.visibility = 'hidden';
+                            prevScene.classList.remove('exiting');
+                        }, 1500);
+                    }
+                    
+                    // Show current scene
+                    const currentScene = document.getElementById(`scene${sceneIndex}`);
+                    currentScene.style.visibility = 'visible';
+                    currentScene.classList.add('active');
+                    currentSceneIndex = sceneIndex;
+                    
+                    // Animate text in with staggered delays
+                    const sceneTexts = currentScene.querySelectorAll('.scene-text');
+                    sceneTexts.forEach((text, index) => {
+                        setTimeout(() => {
+                            text.classList.add('visible');
+                        }, index * 500 + 500);
+                    });
+                    
+                    // Run scene-specific callback
+                    if (onStartCallback) {
+                        setTimeout(onStartCallback, 500);
+                    }
+                    
+                    // Move to next scene after duration
+                    setTimeout(() => {
+                        resolve();
+                    }, SCENE_DURATIONS[`scene${sceneIndex}`]);
+                });
+            }
+            
+            // Scene 2: Automated task logic
+            function runAutomatedTask() {
+                const nodes = document.querySelectorAll('.task-node');
+                nodes.forEach(n => n.classList.remove('correct', 'highlight'));
+                taskText.textContent = "Activating Neural Pathways...";
+                taskText.style.opacity = 1;
+            
+                // Flash the pattern
+                COGNITIVE_TASK_PATTERN.forEach((nodeIndex, i) => {
+                    setTimeout(() => {
+                        nodes[nodeIndex].classList.add('highlight');
+                        setTimeout(() => nodes[nodeIndex].classList.remove('highlight'), 500);
+                    }, (i + 1) * 600);
+                });
+            
+                // "Solve" the pattern
+                const solveDelay = (COGNITIVE_TASK_PATTERN.length + 1) * 700;
+                setTimeout(() => {
+                    taskText.textContent = "Cognitive Challenge Complete!";
+                }, solveDelay);
+                
+                COGNITIVE_TASK_PATTERN.forEach((nodeIndex, i) => {
+                    setTimeout(() => {
+                        nodes[nodeIndex].classList.add('correct');
+                    }, solveDelay + (i + 1) * 400);
+                });
+            }
+            
+            // Scene 3: Neural visualization
+            function runNeuralVisualization() {
+                resizeCanvas();
+                virtualCursor = { 
+                    x: vfxCanvas.width / 2, 
+                    y: vfxCanvas.height / 2, 
+                    angle: 0,
+                    speed: 0.03
+                };
+                vfxParticles = [];
+                
+                // Create initial particles
+                for (let i = 0; i < 200; i++) {
+                    vfxParticles.push(new Particle(
+                        Math.random() * vfxCanvas.width,
+                        Math.random() * vfxCanvas.height,
+                        vfxCtx
+                    ));
+                }
+                
+                animateVfx();
+            }
+            
+            // Animate neural visualization
+            function animateVfx() {
+                // Dark background with fading trails
+                vfxCtx.fillStyle = 'rgba(0, 5, 15, 0.15)';
+                vfxCtx.fillRect(0, 0, vfxCanvas.width, vfxCanvas.height);
+                
+                // Update virtual cursor position
+                virtualCursor.angle += virtualCursor.speed;
+                virtualCursor.x = vfxCanvas.width / 2 + Math.cos(virtualCursor.angle) * (vfxCanvas.width / 3) * Math.sin(virtualCursor.angle * 0.7);
+                virtualCursor.y = vfxCanvas.height / 2 + Math.sin(virtualCursor.angle) * (vfxCanvas.height / 3) * Math.cos(virtualCursor.angle * 0.5);
+                
+                // Add new particles at cursor position
+                for (let i = 0; i < 2; i++) {
+                    vfxParticles.push(new Particle(virtualCursor.x, virtualCursor.y, vfxCtx));
+                }
+                
+                // Draw connections between close particles
+                vfxCtx.strokeStyle = 'rgba(0, 204, 255, 0.1)';
+                vfxCtx.lineWidth = 0.5;
+                
+                for (let i = 0; i < vfxParticles.length; i++) {
+                    for (let j = i + 1; j < vfxParticles.length; j++) {
+                        const dx = vfxParticles[i].x - vfxParticles[j].x;
+                        const dy = vfxParticles[i].y - vfxParticles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 100) {
+                            const alpha = 0.3 * (1 - distance / 100);
+                            vfxCtx.beginPath();
+                            vfxCtx.moveTo(vfxParticles[i].x, vfxParticles[i].y);
+                            vfxCtx.lineTo(vfxParticles[j].x, vfxParticles[j].y);
+                            vfxCtx.strokeStyle = `rgba(0, 204, 255, ${alpha})`;
+                            vfxCtx.stroke();
+                        }
+                    }
+                }
+                
+                // Update and draw particles
+                for (let i = 0; i < vfxParticles.length; i++) {
+                    vfxParticles[i].update();
+                    vfxParticles[i].draw();
+                    
+                    // Remove dead particles
+                    if (vfxParticles[i].life <= 0) {
+                        vfxParticles.splice(i, 1);
+                        i--;
+                    }
+                }
+                
+                if (currentSceneIndex === 3) {
+                    vfxAnimationId = requestAnimationFrame(animateVfx);
+                }
+            }
+            
+            // Scene 5: Final scene with 3D particles
+            function runFinalScene() {
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.z = 300;
+                const renderer = new THREE.WebGLRenderer({ canvas: scene5Canvas, antialias: true, alpha: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                
+                // Create particles
+                const particles = 5000;
+                const positions = new Float32Array(particles * 3);
+                
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * 1000;
+                    positions[i+1] = (Math.random() - 0.5) * 1000;
+                    positions[i+2] = (Math.random() - 0.5) * 1000;
+                }
+                
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                
+                const material = new THREE.PointsMaterial({
+                    size: 1.5,
+                    color: 0x00ccff,
+                    blending: THREE.AdditiveBlending,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                
+                const particleSystem = new THREE.Points(geometry, material);
+                scene.add(particleSystem);
+                
+                // Animate
+                function animate() {
+                    requestAnimationFrame(animate);
+                    
+                    // Rotate particles
+                    particleSystem.rotation.x += 0.001;
+                    particleSystem.rotation.y += 0.001;
+                    
+                    // Move camera
+                    const time = Date.now() * 0.0005;
+                    camera.position.x = Math.sin(time) * 200;
+                    camera.position.z = 250 + Math.cos(time * 1.5) * 150;
+                    camera.lookAt(scene.position);
+                    
+                    renderer.render(scene, camera);
+                }
+                
+                animate();
+                
+                // Animate logo and text
+                const logo = document.querySelector('.neuro-logo');
+                const logoText = document.querySelector('.neuro-logo span');
+                const heading = document.querySelector('#scene5 h1');
+                const subtitle = document.querySelector('#scene5 .scene-text');
+                
+                gsap.to(logo, {
+                    duration: 2,
+                    scale: 1,
+                    opacity: 1,
+                    ease: "elastic.out(1, 0.3)"
+                });
+                
+                gsap.to(logoText, {
+                    duration: 1.5,
+                    scale: 1,
+                    opacity: 1,
+                    delay: 0.3,
+                    ease: "back.out(1.7)"
+                });
+                
+                gsap.to(heading, {
+                    duration: 1.5,
+                    scale: 1,
+                    opacity: 1,
+                    delay: 0.6,
+                    ease: "back.out(1.7)"
+                });
+                
+                gsap.to(subtitle, {
+                    duration: 1.5,
+                    opacity: 1,
+                    delay: 0.9,
+                    ease: "power2.out"
+                });
+            }
+            
+            // Toggle sound
+            function toggleSound() {
+                isSoundEnabled = !isSoundEnabled;
+                const icon = soundControl.querySelector('i');
+                icon.className = isSoundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute';
+                
+                // Also toggle video sound
+                const video = document.getElementById('bg-video');
+                if (video) {
+                    video.muted = !isSoundEnabled;
+                }
+            }
+            
+            // Event listeners
+            startButton.addEventListener('click', startExperience);
+            soundControl.addEventListener('click', toggleSound);
+            
+            // Initialize
+            init();
+        });
+    </script>
+</body>
+</html>
